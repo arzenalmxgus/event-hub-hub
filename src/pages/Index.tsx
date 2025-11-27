@@ -130,42 +130,44 @@ const Index = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredEvents.map((event) => (
-                  <Card key={event.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-                    <div className="aspect-video overflow-hidden">
-                      <img
-                        src={event.image_url || categoryImages[event.category] || eventTech}
-                        alt={event.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="p-6">
-                      <div className="mb-2">
-                        <span className="text-xs font-semibold text-primary uppercase">
-                          {event.category}
-                        </span>
+                  <Link key={event.id} to={`/events/${event.id}`}>
+                    <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer h-full">
+                      <div className="aspect-video overflow-hidden">
+                        <img
+                          src={event.image_url || categoryImages[event.category] || eventTech}
+                          alt={event.title}
+                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                        />
                       </div>
-                      <h3 className="text-xl font-bold mb-2 line-clamp-2">{event.title}</h3>
-                      <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                        {event.description || "No description available"}
-                      </p>
-                      <div className="space-y-2 text-sm mb-4">
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Calendar className="h-4 w-4" />
-                          <span>{format(new Date(event.date), "PPp")}</span>
+                      <div className="p-6">
+                        <div className="mb-2">
+                          <span className="text-xs font-semibold text-primary uppercase">
+                            {event.category}
+                          </span>
                         </div>
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <MapPin className="h-4 w-4" />
-                          <span>{event.location}</span>
-                        </div>
-                        {event.max_attendees && (
+                        <h3 className="text-xl font-bold mb-2 line-clamp-2">{event.title}</h3>
+                        <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
+                          {event.description || "No description available"}
+                        </p>
+                        <div className="space-y-2 text-sm mb-4">
                           <div className="flex items-center gap-2 text-muted-foreground">
-                            <Users className="h-4 w-4" />
-                            <span>Max: {event.max_attendees} attendees</span>
+                            <Calendar className="h-4 w-4" />
+                            <span>{format(new Date(event.date), "PPp")}</span>
                           </div>
-                        )}
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                            <MapPin className="h-4 w-4" />
+                            <span>{event.location}</span>
+                          </div>
+                          {event.max_attendees && (
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                              <Users className="h-4 w-4" />
+                              <span>Max: {event.max_attendees} attendees</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </Card>
+                    </Card>
+                  </Link>
                 ))}
               </div>
             )}
