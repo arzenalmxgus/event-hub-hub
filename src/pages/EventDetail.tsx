@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Calendar, MapPin, Users, ArrowLeft, User as UserIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import eventTech from "@/assets/event-tech.jpg";
@@ -42,15 +43,22 @@ const categoryImages: Record<string, string> = {
 
 export default function EventDetail() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [event, setEvent] = useState<Event | null>(null);
   const [organizer, setOrganizer] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isRegistered, setIsRegistered] = useState(false);
+  const [registrationCount, setRegistrationCount] = useState(0);
+  const [registering, setRegistering] = useState(false);
 
   useEffect(() => {
     if (id) {
       fetchEventDetails();
+      fetchRegistrationStatus();
+      fetchRegistrationCount();
     }
-  }, [id]);
+  }, [id, user]);
 
   const fetchEventDetails = async () => {
     try {
@@ -79,6 +87,88 @@ export default function EventDetail() {
       console.error(error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchRegistrationStatus = async () => {
+    if (!user || !id) return;
+
+    try {
+      const { data, error } = await supabase
+        .from("registrations")
+        .select("id")
+        .eq("event_id", id)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (!error) {
+        setIsRegistered(!!data);
+      }
+    } catch (error) {
+      console.error("Error fetching registration status:", error);
+    }
+  };
+
+  const fetchRegistrationCount = async () => {
+    if (!id) return;
+
+    try {
+      const { count, error } = await supabase
+        .from("registrations")
+        .select("*", { count: "exact", head: true })
+        .eq("event_id", id);
+
+      if (!error && count !== null) {
+        setRegistrationCount(count);
+      }
+    } catch (error) {
+      console.error("Error fetching registration count:", error);
+    }
+  };
+
+  const handleRegister = async () => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+
+    if (!id) return;
+
+    setRegistering(true);
+
+    try {
+      if (isRegistered) {
+        // Unregister
+        const { error } = await supabase
+          .from("registrations")
+          .delete()
+          .eq("event_id", id)
+          .eq("user_id", user.id);
+
+        if (error) throw error;
+
+        toast.success("Successfully unregistered from event");
+        setIsRegistered(false);
+        setRegistrationCount(prev => prev - 1);
+      } else {
+        // Register
+        const { error } = await supabase
+          .from("registrations")
+          .insert({
+            event_id: id,
+            user_id: user.id,
+          });
+
+        if (error) throw error;
+
+        toast.success("Successfully registered for event!");
+        setIsRegistered(true);
+        setRegistrationCount(prev => prev + 1);
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Failed to update registration");
+    } finally {
+      setRegistering(false);
     }
   };
 
@@ -152,16 +242,31 @@ export default function EventDetail() {
                   <MapPin className="h-5 w-5" />
                   <span className="text-lg">{event.location}</span>
                 </div>
-                {event.max_attendees && (
-                  <div className="flex items-center gap-2">
-                    <Users className="h-5 w-5" />
-                    <span className="text-lg">Max {event.max_attendees} attendees</span>
-                  </div>
-                )}
+                <div className="flex items-center gap-2">
+                  <Users className="h-5 w-5" />
+                  <span className="text-lg">
+                    {registrationCount} {registrationCount === 1 ? "person" : "people"} registered
+                    {event.max_attendees && ` • Max ${event.max_attendees}`}
+                  </span>
+                </div>
               </div>
 
-              <Button size="lg" className="w-full sm:w-auto">
-                Register for Event
+              <Button 
+                size="lg" 
+                className="w-full sm:w-auto"
+                onClick={handleRegister}
+                disabled={registering || (event.max_attendees !== null && registrationCount >= event.max_attendees && !isRegistered)}
+                variant={isRegistered ? "outline" : "default"}
+              >
+                {registering 
+                  ? "Processing..." 
+                  : !user 
+                    ? "Login to Register" 
+                    : isRegistered 
+                      ? "Unregister" 
+                      : event.max_attendees !== null && registrationCount >= event.max_attendees
+                        ? "Event Full"
+                        : "Register for Event"}
               </Button>
             </div>
 
