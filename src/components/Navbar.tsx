@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar, Menu, User, LogOut, Plus, LayoutDashboard } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "react-router-dom";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,6 +55,8 @@ export const Navbar = () => {
                   </Button>
                 )}
                 
+                <ThemeToggle />
+                
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon">
@@ -92,6 +95,7 @@ export const Navbar = () => {
               </>
             ) : (
               <>
+                <ThemeToggle />
                 <Button variant="ghost" className="hidden md:inline-flex" asChild>
                   <Link to="/auth">Log In</Link>
                 </Button>
