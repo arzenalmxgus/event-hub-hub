@@ -43,9 +43,14 @@ export const Navbar = () => {
             {user ? (
               <>
                 {(userRole === "organizer" || userRole === "admin") && (
-                  <Button className="bg-primary hover:bg-primary/90 text-primary-foreground hidden md:inline-flex">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create Event
+                  <Button
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground hidden md:inline-flex"
+                    asChild
+                  >
+                    <Link to="/my-events">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create Event
+                    </Link>
                   </Button>
                 )}
                 
